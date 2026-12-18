@@ -1,6 +1,16 @@
 {
- "position": null,
- "seen": [],
+ "position": {
+  "symbol": "HBAR/USDT",
+  "qty": 2143.622722,
+  "fill": 0.04668,
+  "stop": 0.04605,
+  "target": 0.04777,
+  "entry_ref_time": "2026-12-18 15:45:00",
+  "entry_time": "2026-12-18 16:10:08"
+ },
+ "seen": [
+  "HBAR/USDT|2026-12-18 15:45:00"
+ ],
  "day": "2026-12-18",
  "day_pnl": 0.0,
  "total_pnl": 0.0,
