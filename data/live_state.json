@@ -1,7 +1,16 @@
 {
- "position": null,
+ "position": {
+  "symbol": "BTC/USDT",
+  "qty": 0.0021149,
+  "fill": 47283.6,
+  "stop": 46862.4,
+  "target": 47743.799999999996,
+  "entry_ref_time": "2026-12-19 13:45:00",
+  "entry_time": "2026-12-19 14:14:48"
+ },
  "seen": [
-  "HBAR/USDT|2026-12-18 15:45:00"
+  "HBAR/USDT|2026-12-18 15:45:00",
+  "BTC/USDT|2026-12-19 13:45:00"
  ],
  "day": "2026-12-19",
  "day_pnl": 0.0,
