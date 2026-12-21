@@ -1,0 +1,35 @@
+name: cloud-paper
+
+# بوت ورقي مستقل: إشارات الفيصل (15 دقيقة) بشرط السعر فوق سحابة الإيشيموكو على فريم الساعة، خسارة 1 دولار. بلا مفاتيح وبلا أوامر.
+on:
+  schedule:
+    - cron: "9,24,39,54 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloud-paper
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ccxt
+      - name: Run cloud paper bot
+        run: python cloud_bot.py --once
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "cloud-paper-bot"
+          git config user.email "cloud-paper-bot@users.noreply.github.com"
+          git add data/cloud_* || true
+          git diff --cached --quiet || git commit -m "update cloud paper state"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true
