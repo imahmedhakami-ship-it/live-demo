@@ -48,6 +48,7 @@ TOTAL_LOSS_CAP = 3.0
 DEMO_NOTIONAL_CAP = 500.0   # على Demo فقط (مال وهمي)؛ الحقيقي يبقى 12 كحد أقصى
 FRESH_BARS = 2                 # نقبل إشارات آخر شمعتين فقط
 MAX_HOLD = pb.MAX_HOLD
+FALLBACK_FEE_RATE = 0.001      # رسوم تقديرية 0.1% لكل جهة (taker في OKX سبوت) إذا لم ترجع المنصة قيمة الرسوم
 
 
 def cap_for(args):
@@ -76,9 +77,33 @@ def save_state(st):
 
 
 def log_trade(row):
+    """يضيف صفقة للسجل. يعيد كتابة الملف كاملًا حتى تبقى الأعمدة متطابقة إذا أُضيفت أعمدة جديدة (مثل الرسوم)."""
     os.makedirs(DATA, exist_ok=True)
     df = pd.DataFrame([row])
-    df.to_csv(TRADES, mode="a", header=not os.path.exists(TRADES), index=False)
+    if os.path.exists(TRADES):
+        df = pd.concat([pd.read_csv(TRADES), df], ignore_index=True)
+    df.to_csv(TRADES, index=False)
+
+
+def order_fee_usd(ex, sym, o, price, qty):
+    """رسوم الأمر بالدولار من رد المنصة؛ إذا لم تتوفر تُقدَّر بـ FALLBACK_FEE_RATE."""
+    fees = o.get("fees") or ([o["fee"]] if o.get("fee") else [])
+    base, quote = sym.split("/")
+    total, found = 0.0, False
+    for f in fees:
+        if not f or f.get("cost") is None:
+            continue
+        cost, cur = abs(float(f["cost"])), f.get("currency")
+        if cur == quote:
+            total += cost
+        elif cur == base:
+            total += cost * price
+        else:
+            continue
+        found = True
+    if not found:
+        total = price * qty * FALLBACK_FEE_RATE
+    return total
 
 
 def make_exchange(args):
@@ -140,10 +165,11 @@ def place_buy(ex, sym, notional, args):
         return dict(error=f"الكمية {amount} أقل من الحد الأدنى {mna}")
     params = {"tgtCcy": "base_ccy"} if args.exchange == "okx" else {}
     o = ex.create_order(sym, "market", "buy", amount, None, params)
-    if not o.get("average"):
+    if not o.get("average") or not (o.get("fee") or o.get("fees")):
         time.sleep(1.5)
         o = ex.fetch_order(o["id"], sym)
-    return dict(price=float(o.get("average") or price), qty=float(o.get("filled") or amount), id=o["id"])
+    px, q = float(o.get("average") or price), float(o.get("filled") or amount)
+    return dict(price=px, qty=q, fee=order_fee_usd(ex, sym, o, px, q), id=o["id"])
 
 
 def place_sell(ex, sym, qty, args):
@@ -155,10 +181,11 @@ def place_sell(ex, sym, qty, args):
     if amt <= 0:
         return dict(error="لا رصيد للبيع")
     o = ex.create_order(sym, "market", "sell", amt)
-    if not o.get("average"):
+    if not o.get("average") or not (o.get("fee") or o.get("fees")):
         time.sleep(1.5)
         o = ex.fetch_order(o["id"], sym)
-    return dict(price=float(o.get("average") or ex.fetch_ticker(sym)["last"]), qty=float(o.get("filled") or amt), id=o["id"])
+    px, q = float(o.get("average") or ex.fetch_ticker(sym)["last"]), float(o.get("filled") or amt)
+    return dict(price=px, qty=q, fee=order_fee_usd(ex, sym, o, px, q), id=o["id"])
 
 
 def manage_position(ex, st, args):
@@ -184,12 +211,21 @@ def manage_position(ex, st, args):
         print("خطأ في البيع:", res["error"])
         return
     px = res["price"]
-    pnl = (px - p["fill"]) * p["qty"] if px else 0.0
+    if px:
+        sold = res.get("qty") or p["qty"]
+        gross = (px - p["fill"]) * sold
+        fee_in = p.get("fee_in", p["fill"] * p["qty"] * FALLBACK_FEE_RATE)
+        fees = fee_in + (res.get("fee") or 0.0)
+    else:
+        gross, fees = 0.0, 0.0
+    pnl = gross - fees            # الربح الصافي بعد رسوم الدخول والخروج
     st["day_pnl"] += pnl
     st["total_pnl"] += pnl
     log_trade(dict(symbol=p["symbol"], entry_time=p["entry_time"], entry=p["fill"], exit_time=str(utcnow()), exit=px,
-                   qty=p["qty"], pnl_usd=round(pnl, 4), reason=reason, mode="live" if args.live else "testnet"))
-    print(f"أُغلق {p['symbol']} ({reason}) | ربح/خسارة {pnl:+.4f} دولار | اليوم {st['day_pnl']:+.2f} | الكلي {st['total_pnl']:+.2f}")
+                   qty=p["qty"], pnl_usd=round(pnl, 4), reason=reason, mode="live" if args.live else "testnet",
+                   gross_usd=round(gross, 4), fees_usd=round(fees, 4)))
+    print(f"أُغلق {p['symbol']} ({reason}) | قبل الرسوم {gross:+.4f} | الرسوم {fees:.4f} | الصافي {pnl:+.4f} دولار"
+          f" | اليوم {st['day_pnl']:+.2f} | الكلي {st['total_pnl']:+.2f}")
     st["position"] = None
 
 
@@ -229,7 +265,8 @@ def cycle(ex, args):
                 elif args.dry_run:
                     print(f"[dry-run] كان سيشتري {c['symbol']} بمبلغ {notional} | وقف {c['stop']:.6g} هدف {c['target']:.6g}")
                 else:
-                    st["position"] = dict(symbol=c["symbol"], qty=res["qty"], fill=res["price"], stop=c["stop"], target=c["target"],
+                    st["position"] = dict(symbol=c["symbol"], qty=res["qty"], fill=res["price"], fee_in=res["fee"],
+                                          stop=c["stop"], target=c["target"],
                                           entry_ref_time=c["signal_time"], entry_time=str(utcnow()))
                     print(f"اشترى {c['symbol']} {res['qty']} بسعر {res['price']} | وقف {c['stop']:.6g} هدف {c['target']:.6g}")
             else:
