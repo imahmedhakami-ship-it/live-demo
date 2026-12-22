@@ -1,6 +1,17 @@
 {
- "position": null,
- "seen": [],
+ "position": {
+  "symbol": "ETC/USDT",
+  "qty": 11.428571428571498,
+  "entry": 4.887,
+  "stop": 4.7995,
+  "target": 5.0619999999999985,
+  "entry_ref_time": "2026-12-22 09:00:00",
+  "entry_time": "2026-12-22 09:42:09"
+ },
+ "seen": [
+  "OP/USDT|2026-12-22 09:00:00",
+  "ETC/USDT|2026-12-22 09:00:00"
+ ],
  "total_pnl": 0.0,
  "trades": 0
 }
