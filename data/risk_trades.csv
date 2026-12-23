@@ -1,0 +1,2 @@
+symbol,signal_time,entry_time,entry,stop,target,exit_time,exit,qty,notional,gross_usd,fees_usd,pnl_usd,r_multiple,reason
+SOL/USDT,2026-12-23 07:30:00,2026-12-23 07:46:58,59.15,58.05,60.07000000000001,2026-12-23 15:51:38,58.05,0.909090909090908,53.77,-1.0,0.1065,-1.1065,-1.107,stop
