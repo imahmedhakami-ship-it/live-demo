@@ -1,6 +1,16 @@
 {
- "position": null,
- "seen": [],
+ "position": {
+  "symbol": "SOL/USDT",
+  "qty": 0.8474576271186443,
+  "entry": 59.23,
+  "stop": 58.05,
+  "target": 60.07000000000001,
+  "entry_ref_time": "2026-12-23 07:30:00",
+  "entry_time": "2026-12-23 08:08:49"
+ },
+ "seen": [
+  "SOL/USDT|2026-12-23 07:30:00"
+ ],
  "total_pnl": 0.0,
  "trades": 0
 }
