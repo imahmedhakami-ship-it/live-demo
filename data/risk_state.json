@@ -1,7 +1,16 @@
 {
- "position": null,
+ "position": {
+  "symbol": "ARB/USDT",
+  "qty": 231.48148148148198,
+  "entry": 0.1069,
+  "stop": 0.10258,
+  "target": 0.11104,
+  "entry_ref_time": "2026-12-23 17:45:00",
+  "entry_time": "2026-12-23 18:21:01"
+ },
  "seen": [
-  "SOL/USDT|2026-12-23 07:30:00"
+  "SOL/USDT|2026-12-23 07:30:00",
+  "ARB/USDT|2026-12-23 17:45:00"
  ],
  "total_pnl": -1.1065454545454545,
  "trades": 1
