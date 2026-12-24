@@ -1,18 +1,10 @@
 {
- "position": {
-  "symbol": "FIL/USDT",
-  "qty": 120.48192771084375,
-  "entry": 0.4471,
-  "stop": 0.4388,
-  "target": 0.4552,
-  "entry_ref_time": "2026-12-24 07:15:00",
-  "entry_time": "2026-12-24 07:47:35"
- },
+ "position": null,
  "seen": [
   "SOL/USDT|2026-12-23 07:30:00",
   "ARB/USDT|2026-12-23 17:45:00",
   "FIL/USDT|2026-12-24 07:15:00"
  ],
- "total_pnl": -0.1986611952861922,
- "trades": 2
+ "total_pnl": 0.6685315757981474,
+ "trades": 3
 }
