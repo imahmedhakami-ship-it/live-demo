@@ -4,13 +4,13 @@
   "qty": 240.38461538461516,
   "entry": 0.06554,
   "stop": 0.06138,
-  "cur_stop": 0.06138,
+  "cur_stop": 0.06554,
   "partial_px": 0.06718000000000002,
-  "partial_done": false,
+  "partial_done": true,
   "target": 0.06882000000000002,
   "entry_ref_time": "2026-12-24 08:30:00",
   "entry_time": "2026-12-24 09:12:35",
-  "bars_done": 24
+  "bars_done": 28
  },
  "seen": [
   "SOL/USDT|2026-12-23 07:30:00",
