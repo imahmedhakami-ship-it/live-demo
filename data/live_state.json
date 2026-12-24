@@ -1,14 +1,5 @@
 {
- "position": {
-  "symbol": "FIL/USDT",
-  "qty": 223.713646,
-  "fill": 0.447,
-  "fee_in": 0.099999999762,
-  "stop": 0.4388,
-  "target": 0.4552,
-  "entry_ref_time": "2026-12-24 07:15:00",
-  "entry_time": "2026-12-24 07:53:19"
- },
+ "position": null,
  "seen": [
   "HBAR/USDT|2026-12-18 15:45:00",
   "BTC/USDT|2026-12-19 13:45:00",
@@ -20,7 +11,7 @@
   "FIL/USDT|2026-12-24 07:15:00"
  ],
  "day": "2026-12-24",
- "day_pnl": 0.0,
- "total_pnl": -0.6656711040045602,
+ "day_pnl": 1.711842216761962,
+ "total_pnl": 1.0461711127574018,
  "halted_perm": false
 }
