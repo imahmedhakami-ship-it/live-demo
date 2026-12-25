@@ -1,0 +1,44 @@
+name: fib-paper
+
+# بوت ورقي مستقل: سكالبينج 5 دقائق، كسر هيكل + فيبوناتشي 0.70-0.78، هدف 2R، خسارة 1 دولار. بلا مفاتيح وبلا أوامر.
+on:
+  schedule:
+    - cron: "13,28,43,58 * * * *"
+  workflow_dispatch:
+    inputs:
+      backtest:
+        description: "تشغيل الاختبار التاريخي بدل الدورة العادية"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fib-paper
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ccxt
+      - name: Run fib paper bot
+        if: ${{ !inputs.backtest }}
+        run: python fib_bot.py --once
+      - name: Backtest
+        if: ${{ inputs.backtest }}
+        run: python fib_bot.py --backtest
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "fib-paper-bot"
+          git config user.email "fib-paper-bot@users.noreply.github.com"
+          git add data/fib_* || true
+          git diff --cached --quiet || git commit -m "update fib paper state"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true
