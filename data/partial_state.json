@@ -1,23 +1,11 @@
 {
- "position": {
-  "symbol": "OP/USDT",
-  "qty": 595.238095238095,
-  "entry": 0.06582,
-  "stop": 0.06414,
-  "cur_stop": 0.06582,
-  "partial_px": 0.06653,
-  "partial_done": true,
-  "target": 0.06724,
-  "entry_ref_time": "2026-12-25 02:30:00",
-  "entry_time": "2026-12-25 02:55:31",
-  "bars_done": 30
- },
+ "position": null,
  "seen": [
   "SOL/USDT|2026-12-23 07:30:00",
   "ARB/USDT|2026-12-23 17:45:00",
   "OP/USDT|2026-12-24 08:30:00",
   "OP/USDT|2026-12-25 02:30:00"
  ],
- "total_pnl": -0.744128167403059,
- "trades": 3
+ "total_pnl": -0.6113870959744869,
+ "trades": 4
 }
