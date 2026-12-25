@@ -13,7 +13,11 @@ sweep_bot.py - بوت ورقي مستقل: استراتيجية "سحب السي
   - اليوم بتوقيت UTC (مثل OKX). أعلى وأدنى أمس من شموع 15 دقيقة لليوم السابق.
   - شمعة الرفض: أدناها تحت أدنى أمس، وذيلها السفلي >= 50% من طولها، وإغلاقها في النص العلوي من الشمعة.
   - الدخول: أول شمعة خلال 4 شموع بعد شمعة الرفض تكسر قمتها، بسعر قمة الرفض (أو الافتتاح إذا فتحت فوقها).
-  - الوقف: أدنى سعر منذ بداية السحب ناقص 0.05%. الهدف: أعلى أمس. نتخطى الصفقة إذا الهدف أقل من 1 ضعف مسافة الوقف.
+  - أقرب قاع: أعلى قاع محوري (3 شموع يمين ويسار) تحت أدنى أمس خلال آخر 5 أيام قبل اليوم.
+  - السحب يكون بين أدنى أمس وأقرب قاع: إذا كسر السعر أقرب قاع قبل الدخول يُلغى إعداد اليوم.
+  - الوقف: تحت أقرب قاع بـ 0.1% (مثل الصندوق الأحمر في الفيديو). الهدف: أعلى أمس.
+    نتخطى الصفقة إذا الهدف أقل من 1 ضعف مسافة الوقف.
+  - STOP_MODE="sweep" نسخة بديلة: الوقف تحت أدنى نقطة في السحب (للمقارنة في الاختبار التاريخي فقط).
   - صفقة وحدة كحد أقصى لكل عملة في اليوم، ومركز واحد مفتوح فقط.
   - الخسارة عند الوقف 1 دولار، ورسوم 0.1% لكل جهة، وحد أقصى 500 دولار للصفقة، وخروج بعد 100 شمعة.
   - في الشمعة نفسها: إذا لمست الوقف والهدف، نفترض الوقف أولًا (متحفظ).
@@ -48,7 +52,10 @@ MAX_NOTIONAL = 500.0
 FEE_RATE = 0.001
 WICK_MIN = 0.5
 REJ_EXPIRY = 4
-STOP_BUF = 0.0005
+STOP_BUF = 0.001
+STOP_MODE = "nearest"
+PIVOT = 3
+LOOKBACK_DAYS = 5
 MIN_RR = 1.0
 MAX_HOLD = 100
 FRESH_BARS = 2
@@ -74,8 +81,20 @@ def is_rejection(o, h, l, c, pdl):
     return lower_wick >= WICK_MIN * rng and c >= l + rng / 2
 
 
-def find_setups(df):
+def nearest_low_below(l, start, end, level):
+    """أعلى قاع محوري تحت level بين الشمعتين start وend (قبل اليوم الحالي)."""
+    best = None
+    for j in range(max(start, PIVOT), end - PIVOT):
+        lj = l[j]
+        if lj < level and lj <= l[j - PIVOT:j].min() and lj <= l[j + 1:j + 1 + PIVOT].min():
+            if best is None or lj > best:
+                best = lj
+    return best
+
+
+def find_setups(df, stop_mode=None):
     """كل إعدادات الدخول في البيانات: قائمة dict فيها entry_i (رقم شمعة الدخول) والدخول والوقف والهدف."""
+    stop_mode = stop_mode or STOP_MODE
     out = []
     days = df.index.normalize()
     uniq = days.unique()
@@ -86,14 +105,20 @@ def find_setups(df):
         if len(prev) < 80:          # يوم أمس ناقص: نتخطاه
             continue
         pdh, pdl = h[prev].max(), l[prev].min()
+        first = pos[uniq[max(0, k - LOOKBACK_DAYS)]][0]
+        near = nearest_low_below(l, first, today[0], pdl)
+        if stop_mode == "nearest" and near is None:
+            continue
         swept, sweep_low, rej = False, float("inf"), None
         for i in today:
+            if stop_mode == "nearest" and l[i] < near:      # كسر أقرب قاع: إلغاء اليوم
+                break
             if rej is not None:
                 if i - rej > REJ_EXPIRY:
                     rej = None
                 elif h[i] > h[rej]:
                     entry = max(h[rej], o[i])
-                    stop = sweep_low * (1 - STOP_BUF)
+                    stop = (near if stop_mode == "nearest" else sweep_low) * (1 - STOP_BUF)
                     if stop < entry < pdh and (pdh - entry) >= MIN_RR * (entry - stop):
                         out.append(dict(entry_i=int(i), signal_time=str(df.index[rej]), entry=float(entry),
                                         stop=float(stop), target=float(pdh), pdl=float(pdl)))
@@ -212,34 +237,42 @@ def stats(t, label):
             f" | PF={pf:.2f} | متوسط الهدف={t.target_r.mean():.2f}R | رسوم={t.fees_usd.sum():.2f}$")
 
 
-def backtest(args):
+def run_bt(dfs, mode):
     rows = []
-    for sym in pb.SYMBOLS:
-        try:
-            df = get_df(sym, args, BT_BARS)
-        except Exception as e:
-            print(f"تخطي {sym}: {str(e)[:80]}")
-            continue
-        for s in find_setups(df):
-            reason, px, j = simulate(df, s)
+    for sym, df in dfs.items():
+        for st in find_setups(df, mode):
+            reason, px, j = simulate(df, st)
             if reason is None:
                 continue
-            q, gross, fees, pnl = pnl_of(s["entry"], s["stop"], px)
-            rows.append(dict(symbol=sym, entry_bar=str(df.index[s["entry_i"]]), reason=reason, pnl_usd=pnl, fees_usd=fees,
-                             target_r=(s["target"] - s["entry"]) / (s["entry"] - s["stop"]), bars=j - s["entry_i"] + 1))
-    t = pd.DataFrame(rows)
+            q, gross, fees, pnl = pnl_of(st["entry"], st["stop"], px)
+            rows.append(dict(symbol=sym, entry_bar=str(df.index[st["entry_i"]]), reason=reason, pnl_usd=pnl, fees_usd=fees,
+                             target_r=(st["target"] - st["entry"]) / (st["entry"] - st["stop"]), bars=j - st["entry_i"] + 1))
+    return pd.DataFrame(rows)
+
+
+def backtest(args):
+    dfs = {}
+    for sym in pb.SYMBOLS:
+        try:
+            dfs[sym] = get_df(sym, args, BT_BARS)
+        except Exception as e:
+            print(f"تخطي {sym}: {str(e)[:80]}")
     lines = ["اختبار تاريخي لاستراتيجية سحب السيولة + شمعة الرفض (شراء فقط، 15 دقيقة، آخر ~31 يوم، 20 عملة)",
              "كل إعداد يُحسب لحاله (بدون شرط مركز واحد)، خسارة 1$ عند الوقف، رسوم 0.1% لكل جهة.", ""]
-    if t.empty:
-        lines.append("لا صفقات.")
-    else:
+    for mode, label in (("nearest", "الوقف تحت أقرب قاع (المعتمد)"), ("sweep", "الوقف تحت أدنى السحب (بديل)")):
+        t = run_bt(dfs, mode)
+        lines.append(f"== {label}")
+        if t.empty:
+            lines.append("لا صفقات.")
+            continue
         lines.append(stats(t, "الكل"))
         lines.append(f"أسباب الخروج: {t.reason.value_counts().to_dict()} | متوسط مدة الصفقة: {t.bars.mean():.0f} شمعة")
-        lines.append(f"أيام: {t.entry_bar.str[:10].nunique()} | صفقات في اليوم: {len(t) / max(t.entry_bar.str[:10].nunique(), 1):.1f}")
+        nd = max(t.entry_bar.str[:10].nunique(), 1)
+        lines.append(f"أيام فيها صفقات: {nd} | صفقات في اليوم: {len(t) / nd:.1f}")
         by = t.groupby("symbol").pnl_usd.sum()
         lines.append(f"عملات رابحة: {(by > 0).sum()}/{len(by)}")
-        lines.append("")
         lines.append("حسب العملة (صافي $): " + ", ".join(f"{k.split('/')[0]} {v:+.2f}" for k, v in by.sort_values().items()))
+        lines.append("")
     txt = "\n".join(lines)
     os.makedirs(DATA, exist_ok=True)
     open(BACKTEST, "w").write(txt + "\n")
