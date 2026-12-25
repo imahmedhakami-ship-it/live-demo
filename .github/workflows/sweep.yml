@@ -1,0 +1,44 @@
+name: sweep-paper
+
+# بوت ورقي مستقل: سحب السيولة تحت أدنى أمس + شمعة الرفض، الهدف أعلى أمس، خسارة 1 دولار. بلا مفاتيح وبلا أوامر.
+on:
+  schedule:
+    - cron: "2,17,32,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      backtest:
+        description: "تشغيل الاختبار التاريخي بدل الدورة العادية"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sweep-paper
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ccxt
+      - name: Run sweep paper bot
+        if: ${{ !inputs.backtest }}
+        run: python sweep_bot.py --once
+      - name: Backtest
+        if: ${{ inputs.backtest }}
+        run: python sweep_bot.py --backtest
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "sweep-paper-bot"
+          git config user.email "sweep-paper-bot@users.noreply.github.com"
+          git add data/sweep_* || true
+          git diff --cached --quiet || git commit -m "update sweep paper state"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true
