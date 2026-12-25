@@ -10,6 +10,10 @@ on:
         description: "تشغيل الاختبار التاريخي بدل الدورة العادية"
         type: boolean
         default: false
+      variants:
+        description: "مقارنة الفريمات وأقل مسافة ستوب"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,7 +25,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,11 +33,14 @@ jobs:
           python-version: "3.11"
       - run: pip install pandas numpy ccxt
       - name: Run fib paper bot
-        if: ${{ !inputs.backtest }}
+        if: ${{ !inputs.backtest && !inputs.variants }}
         run: python fib_bot.py --once
       - name: Backtest
         if: ${{ inputs.backtest }}
         run: python fib_bot.py --backtest
+      - name: Variants
+        if: ${{ inputs.variants }}
+        run: python fib_bot.py --variants
       - name: Save state
         if: always()
         run: |

@@ -278,6 +278,60 @@ def backtest(args):
     print(txt)
 
 
+VARIANTS = [  # (الفريم، أقل مسافة ستوب، عدد الشموع)
+    ("5m", 0.0015, 8640), ("5m", 0.01, 8640),
+    ("15m", 0.0015, 8640), ("15m", 0.01, 8640),
+    ("1h", 0.0015, 4320), ("1h", 0.01, 4320),
+]
+PERIOD = {"5m": "30 يوم", "15m": "90 يوم", "1h": "180 يوم"}
+
+
+def variants(args):
+    """يختبر الفريمات وأقل مسافة ستوب. يكتب data/fib_variants.txt"""
+    global TF, MIN_STOP
+    lines = ["مقارنة نسخ استراتيجية كسر الهيكل + فيبوناتشي (شراء فقط، 20 عملة، خسارة 1$، رسوم 0.1% لكل جهة، هدف 2R)", ""]
+    cache = {}
+    for tf, ms, bars in VARIANTS:
+        TF, MIN_STOP = tf, ms
+        rows = []
+        for sym in pb.SYMBOLS:
+            try:
+                key = (tf, sym)
+                if key not in cache:
+                    cache[key] = get_df(sym, args, bars)
+                df = cache[key]
+            except Exception as e:
+                print(f"تخطي {sym} {tf}: {str(e)[:80]}")
+                continue
+            for st, reason, px, j in non_overlapping(df, find_setups(df)):
+                if reason is None:
+                    continue
+                q, gross, fees, pnl = pnl_of(st["entry"], st["stop"], px)
+                rows.append(dict(symbol=sym, entry_bar=df.index[st["entry_i"]], reason=reason, pnl_usd=pnl,
+                                 gross_usd=gross, fees_usd=fees, stop_pct=(st["entry"] - st["stop"]) / st["entry"]))
+        t = pd.DataFrame(rows)
+        lines.append(f"== فريم {tf} | أقل ستوب {ms:.2%} | الفترة {PERIOD[tf]}")
+        if t.empty:
+            lines.append("لا صفقات.")
+        else:
+            lines.append(stats(t, "الكل"))
+            days = max((t.entry_bar.max() - t.entry_bar.min()).days, 1)
+            by = t.groupby("symbol").pnl_usd.sum()
+            lines.append(f"صفقات في اليوم: {len(t) / days:.1f} | متوسط الستوب: {t.stop_pct.mean():.2%}"
+                         f" | عملات رابحة: {(by > 0).sum()}/{len(by)}")
+            last30 = t[t.entry_bar >= t.entry_bar.max() - pd.Timedelta(days=30)]
+            lines.append(stats(last30, "آخر 30 يوم"))
+            s = t.sort_values("entry_bar")
+            m = len(s) // 2
+            lines.append(stats(s.iloc[:m], "النص الأول") + " || " + stats(s.iloc[m:], "النص الثاني"))
+        lines.append("")
+        print(lines[-4:])
+    txt = "\n".join(lines)
+    os.makedirs(DATA, exist_ok=True)
+    open(os.path.join(DATA, "fib_variants.txt"), "w").write(txt + "\n")
+    print(txt)
+
+
 def summary():
     if not os.path.exists(TRADES):
         print("لا صفقات مغلقة بعد.")
@@ -291,9 +345,12 @@ def main():
     ap.add_argument("--backtest", action="store_true")
     ap.add_argument("--demo", action="store_true", help="بيانات مصطنعة للاختبار")
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--variants", action="store_true", help="مقارنة الفريمات وأقل مسافة ستوب")
     args = ap.parse_args()
     if args.summary:
         return summary()
+    if args.variants:
+        return variants(args)
     if args.backtest:
         return backtest(args)
     if not args.once:
