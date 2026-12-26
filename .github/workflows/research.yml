@@ -7,7 +7,7 @@ on:
       script:
         description: "السكربت"
         type: choice
-        options: [combo_backtest.py, all_backtest.py]
+        options: [combo_backtest.py, all_backtest.py, fib_limit_backtest.py]
         default: combo_backtest.py
 
 permissions:
