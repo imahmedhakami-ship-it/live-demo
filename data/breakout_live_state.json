@@ -1,0 +1,27 @@
+{
+ "start": "2026-12-26 15:53:30",
+ "open": {},
+ "seen": [],
+ "total_pnl": 0.0,
+ "trades": 0,
+ "skipped_symbols": [
+  "TON/USDT",
+  "ARB/USDT",
+  "BONK/USDT",
+  "RENDER/USDT",
+  "AXS/USDT",
+  "SEI/USDT",
+  "ENS/USDT",
+  "MKR/USDT",
+  "SNX/USDT",
+  "DYDX/USDT",
+  "PENDLE/USDT",
+  "ENA/USDT",
+  "ORDI/USDT",
+  "JTO/USDT",
+  "APE/USDT",
+  "ZIL/USDT",
+  "BLUR/USDT",
+  "AR/USDT"
+ ]
+}
