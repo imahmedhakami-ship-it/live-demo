@@ -1,6 +1,16 @@
 {
- "position": null,
- "seen": [],
+ "position": {
+  "symbol": "INJ/USDT",
+  "signal_time": "2026-12-26 10:30:00",
+  "entry_bar": "2026-12-26 10:45:00",
+  "entry": 5.15,
+  "stop": 5.097897,
+  "target": 5.303,
+  "qty": 19.192752816536228
+ },
+ "seen": [
+  "INJ/USDT|2026-12-26 10:30:00"
+ ],
  "total_pnl": 0.0,
  "trades": 0
 }
