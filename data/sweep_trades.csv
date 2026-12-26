@@ -1,0 +1,2 @@
+symbol,signal_time,entry_bar,entry,stop,target,exit_time,exit,qty,notional,gross_usd,fees_usd,pnl_usd,r_multiple,reason
+INJ/USDT,2026-12-26 10:30:00,2026-12-26 10:45:00,5.15,5.097897,5.303,2026-12-26 12:16:48,5.097897,19.192752816536228,98.84,-1.0,0.1967,-1.1967,-1.197,stop
