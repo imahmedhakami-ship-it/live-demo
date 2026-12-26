@@ -43,6 +43,6 @@ jobs:
         run: |
           git config user.name "breakout-testnet-bot"
           git config user.email "breakout-testnet-bot@users.noreply.github.com"
-          git add data/breakout_live_* data/breakout_wide_* || true
+          for f in data/breakout_live_* data/breakout_wide_*; do [ -e "$f" ] && git add "$f"; done
           git diff --cached --quiet || git commit -m "update breakout testnet state"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true
