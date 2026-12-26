@@ -3,7 +3,7 @@
 breakout_live.py - استراتيجية الاختراق ثم إعادة الاختبار (breakout_bot) على OKX Demo Trading (testnet) بأوامر فعلية بفلوس وهمية.
 
 نفس قواعد breakout_bot بالضبط (فريم الساعة، هدف 3R، الستوب تحت قاع إعادة الاختبار ناقص ربع ATR)، مع:
-  - عملات أكثر: قائمة WIDE (~45 عملة سيولتها عالية). أي عملة مو موجودة أو مو مفعّلة في OKX تُتخطى تلقائيًا.
+  - عملات أكثر: قائمة WIDE (~84 عملة: 20 كبيرة + 64 متوسطة وصغيرة). أي عملة مو موجودة أو مو مفعّلة في OKX تُتخطى تلقائيًا.
   - أكثر من صفقة مفتوحة في نفس الوقت (حد أقصى MAX_OPEN)، صفقة وحدة لكل عملة.
   - الدخول: لما تتأكد شمعة الانعكاس (آخر شمعة ساعة مكتملة)، نشتري Market فورًا. الستوب ثابت،
     والهدف يُعاد حسابه من سعر التنفيذ الفعلي = الدخول + 3 × (الدخول - الستوب).
@@ -43,11 +43,22 @@ KILL = os.path.join(HERE, "KILL_BREAKOUT_LIVE")
 TF, BARS = "1h", 600
 RISK_USD, MAX_NOTIONAL, MAX_OPEN = 1.0, 500.0, 10
 R_TARGET = 3.0
-WIDE = pb.SYMBOLS + [
-    "BCH/USDT", "TRX/USDT", "TON/USDT", "NEAR/USDT", "ATOM/USDT", "XLM/USDT", "ICP/USDT", "SHIB/USDT",
-    "PEPE/USDT", "WIF/USDT", "BONK/USDT", "RENDER/USDT", "FET/USDT", "GRT/USDT", "SAND/USDT", "MANA/USDT",
-    "AXS/USDT", "CRV/USDT", "LDO/USDT", "STX/USDT", "IMX/USDT", "TIA/USDT", "SEI/USDT", "JUP/USDT",
-    "ALGO/USDT", "POL/USDT", "ENS/USDT"]
+BIG = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "BNB/USDT", "DOGE/USDT", "ADA/USDT", "TRX/USDT",
+       "LINK/USDT", "AVAX/USDT", "TON/USDT", "XLM/USDT", "SUI/USDT", "HBAR/USDT", "BCH/USDT", "LTC/USDT",
+       "DOT/USDT", "SHIB/USDT", "UNI/USDT", "NEAR/USDT"]          # عملات كبيرة
+SMALL = ["APT/USDT", "ARB/USDT", "OP/USDT", "INJ/USDT", "FIL/USDT", "ETC/USDT", "AAVE/USDT", "ATOM/USDT",
+         "ICP/USDT", "PEPE/USDT", "WIF/USDT", "BONK/USDT", "RENDER/USDT", "FET/USDT", "GRT/USDT", "SAND/USDT",
+         "MANA/USDT", "AXS/USDT", "CRV/USDT", "LDO/USDT", "STX/USDT", "IMX/USDT", "TIA/USDT", "SEI/USDT",
+         "JUP/USDT", "ALGO/USDT", "POL/USDT", "ENS/USDT", "OKB/USDT", "MKR/USDT", "COMP/USDT", "SNX/USDT",
+         "YFI/USDT", "SUSHI/USDT", "1INCH/USDT", "DYDX/USDT", "GMX/USDT", "PENDLE/USDT", "ENA/USDT", "ETHFI/USDT",
+         "STRK/USDT", "ZK/USDT", "ORDI/USDT", "FLOKI/USDT", "NOT/USDT", "PYTH/USDT", "JTO/USDT", "ONDO/USDT",
+         "GALA/USDT", "APE/USDT", "CHZ/USDT", "THETA/USDT", "EGLD/USDT", "KSM/USDT", "ZIL/USDT", "IOTA/USDT",
+         "NEO/USDT", "CFX/USDT", "MINA/USDT", "FLOW/USDT", "BLUR/USDT", "WLD/USDT", "AR/USDT", "MEME/USDT"]  # متوسطة وصغيرة
+WIDE = BIG + SMALL     # ~84 عملة؛ اللي مو موجودة في OKX تُتخطى تلقائيًا
+
+
+def tier(sym):
+    return "كبيرة" if sym in BIG else "صغيرة"
 
 
 def utcnow():
@@ -147,7 +158,8 @@ def run(args):
         log_trade(dict(symbol=sym, breakout_time=p["breakout_time"], entry_time=p["entry_time"], entry=p["fill"],
                        stop=p["stop"], target=p["target"], exit_time=str(utcnow()), exit=px, qty=sold,
                        notional=round(p["fill"] * p["qty"], 2), gross_usd=round(gross, 4), fees_usd=round(fees, 4),
-                       pnl_usd=round(pnl, 4), r_multiple=round(pnl / RISK_USD, 3), reason=reason, mode="testnet"))
+                       pnl_usd=round(pnl, 4), r_multiple=round(pnl / RISK_USD, 3), reason=reason, mode="testnet",
+                       tier=tier(sym)))
         print(f"أُغلق {sym} ({reason}) | صافي {pnl:+.4f}$ | الكلي {st['total_pnl']:+.2f}$ بعد {st['trades']} صفقة")
         del st["open"][sym]
 
@@ -195,7 +207,7 @@ def run(args):
 
 
 def backtest_wide():
-    """اختبار تاريخي لنفس الاستراتيجية على قائمة العملات الواسعة (فريم الساعة، ~8 شهور، هدف 3R)."""
+    """اختبار تاريخي لنفس الاستراتيجية على قائمة العملات الواسعة (فريم الساعة، ~8 شهور، هدف 3R)، مع فصل الكبيرة عن الصغيرة."""
     rows, persym = [], {}
     for sym in WIDE:
         try:
@@ -204,23 +216,31 @@ def backtest_wide():
             print(f"تخطي {sym}: {str(e)[:80]}")
             continue
         if len(df) < 400:
+            print(f"تخطي {sym}: بيانات قليلة")
             continue
         r = bb.bt_rows(df, bb.CRYPTO_FEE, R_TARGET)
+        for x in r:
+            x["tier"] = tier(sym)
         rows += r
         persym[sym] = sum(x["pnl"] for x in r)
     t = pd.DataFrame(rows)
-    new = [s for s in persym if s not in pb.SYMBOLS]
-    L = [f"اختبار تاريخي لقائمة العملات الواسعة: {len(persym)} عملة، فريم الساعة، ~8 شهور، هدف 3R، رسوم 0.1%", ""]
+    ps = pd.Series(persym)
+    L = [f"اختبار تاريخي للعملات الواسعة: {len(persym)} عملة، فريم الساعة، ~8 شهور، هدف 3R، رسوم 0.1%، خسارة 1$ للصفقة", ""]
     L.append("الكل: " + bb.stats(t))
     if not t.empty:
         t = t.sort_values("time")
         m = len(t) // 2
         L.append("النص الأول: " + bb.stats(t.iloc[:m]))
         L.append("النص الثاني: " + bb.stats(t.iloc[m:]))
-    ps = pd.Series(persym)
-    L.append(f"عملات رابحة: {(ps > 0).sum()}/{len(ps)} | العملات الجديدة (غير العشرين الأصلية) صافيها: {ps[new].sum():+.2f}$"
-             f" | رابحة منها: {(ps[new] > 0).sum()}/{len(new)}")
-    L.append("حسب العملة: " + ", ".join(f"{k.split('/')[0]} {v:+.2f}" for k, v in ps.sort_values().items()))
+        for tr in ("كبيرة", "صغيرة"):
+            g = t[t.tier == tr]
+            p = ps[[k for k in ps.index if tier(k) == tr]]
+            L.append(f"العملات ال{tr} ({len(p)}): " + bb.stats(g) + f" | رابحة: {(p > 0).sum()}/{len(p)}")
+        days = max((t.time.max() - t.time.min()).days, 1)
+        L.append(f"صفقات في اليوم: {len(t) / days:.1f}")
+    L.append(f"عملات رابحة: {(ps > 0).sum()}/{len(ps)}")
+    L.append("أفضل 10: " + ", ".join(f"{k.split('/')[0]} {v:+.2f}" for k, v in ps.sort_values(ascending=False).head(10).items()))
+    L.append("أسوأ 10: " + ", ".join(f"{k.split('/')[0]} {v:+.2f}" for k, v in ps.sort_values().head(10).items()))
     txt = "\n".join(L)
     os.makedirs(DATA, exist_ok=True)
     open(os.path.join(DATA, "breakout_wide_backtest.txt"), "w").write(txt + "\n")
