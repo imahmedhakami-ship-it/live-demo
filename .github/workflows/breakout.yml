@@ -1,0 +1,44 @@
+name: breakout-paper
+
+# بوت ورقي مستقل: الاختراق ثم إعادة الاختبار + شمعة انعكاس، كريبتو 4 ساعات، هدف 2R، خسارة 1 دولار. بلا مفاتيح وبلا أوامر.
+on:
+  schedule:
+    - cron: "21 * * * *"
+  workflow_dispatch:
+    inputs:
+      backtest:
+        description: "تشغيل الاختبار التاريخي بدل الدورة العادية"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: breakout-paper
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ccxt yfinance
+      - name: Run breakout paper bot
+        if: ${{ !inputs.backtest }}
+        run: python breakout_bot.py --once
+      - name: Backtest
+        if: ${{ inputs.backtest }}
+        run: python breakout_bot.py --backtest
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "breakout-paper-bot"
+          git config user.email "breakout-paper-bot@users.noreply.github.com"
+          git add data/breakout_* || true
+          git diff --cached --quiet || git commit -m "update breakout paper state"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true
