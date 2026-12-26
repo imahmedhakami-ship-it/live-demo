@@ -1,10 +1,23 @@
 {
- "position": null,
+ "position": {
+  "symbol": "HBAR/USDT",
+  "qty": 1960.7843137255034,
+  "entry": 0.04752,
+  "stop": 0.04701,
+  "cur_stop": 0.04701,
+  "partial_px": 0.048029999999999996,
+  "partial_done": false,
+  "target": 0.04823,
+  "entry_ref_time": "2026-12-26 01:15:00",
+  "entry_time": "2026-12-26 01:58:39",
+  "bars_done": 0
+ },
  "seen": [
   "SOL/USDT|2026-12-23 07:30:00",
   "ARB/USDT|2026-12-23 17:45:00",
   "OP/USDT|2026-12-24 08:30:00",
-  "OP/USDT|2026-12-25 02:30:00"
+  "OP/USDT|2026-12-25 02:30:00",
+  "HBAR/USDT|2026-12-26 01:15:00"
  ],
  "total_pnl": -0.6113870959744869,
  "trades": 4
