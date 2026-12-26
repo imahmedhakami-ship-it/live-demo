@@ -1,0 +1,48 @@
+name: breakout-testnet
+
+# الاختراق ثم إعادة الاختبار على OKX Demo Trading (فلوس وهمية)، ~45 عملة، فريم الساعة، هدف 3R، خسارة 1$ للصفقة.
+on:
+  schedule:
+    - cron: "1,16,31,46 * * * *"
+  workflow_dispatch:
+    inputs:
+      backtest_wide:
+        description: "اختبار تاريخي على قائمة العملات الواسعة بدل التشغيل"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: breakout-testnet
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ccxt
+      - name: Run on OKX Demo
+        if: ${{ !inputs.backtest_wide }}
+        env:
+          OKX_KEY: ${{ secrets.OKX_KEY }}
+          OKX_SECRET: ${{ secrets.OKX_SECRET }}
+          OKX_PASSPHRASE: ${{ secrets.OKX_PASSPHRASE }}
+        run: python breakout_live.py --once
+      - name: Wide backtest
+        if: ${{ inputs.backtest_wide }}
+        run: python breakout_live.py --backtest-wide
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "breakout-testnet-bot"
+          git config user.email "breakout-testnet-bot@users.noreply.github.com"
+          git add data/breakout_live_* data/breakout_wide_* || true
+          git diff --cached --quiet || git commit -m "update breakout testnet state"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true
