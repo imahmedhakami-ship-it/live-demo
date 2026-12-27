@@ -1,0 +1,56 @@
+name: fib05-paper
+
+# نسخة ثانية من بوت الفيبوناتشي: نفس القواعد، أقل ستوب 0.5% بدل 1%. ورقي بالكامل.
+on:
+  schedule:
+    - cron: "6,21,36,51 * * * *"
+  workflow_dispatch:
+    inputs:
+      backtest:
+        description: "تشغيل الاختبار التاريخي بدل الدورة العادية"
+        type: boolean
+        default: false
+      variants:
+        description: "مقارنة الفريمات وأقل مسافة ستوب"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fib05-paper
+  cancel-in-progress: false
+
+env:
+  FIB_TAG: fib05
+  FIB_MIN_STOP: "0.005"
+  FIB_VARIANTS: "5m:0.003:8640,5m:0.005:8640,5m:0.007:8640,5m:0.01:8640"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ccxt
+      - name: Run fib paper bot
+        if: ${{ !inputs.backtest && !inputs.variants }}
+        run: python fib_bot.py --once
+      - name: Backtest
+        if: ${{ inputs.backtest }}
+        run: python fib_bot.py --backtest
+      - name: Variants
+        if: ${{ inputs.variants }}
+        run: python fib_bot.py --variants
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "fib05-paper-bot"
+          git config user.email "fib05-paper-bot@users.noreply.github.com"
+          git add data/fib05_* || true
+          git diff --cached --quiet || git commit -m "update fib05 paper state"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true

@@ -43,10 +43,11 @@ import paper_bot as pb         # noqa: E402
 from risk_bot import size_for  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
-STATE = os.path.join(DATA, "fib_state.json")
-TRADES = os.path.join(DATA, "fib_trades.csv")
-BACKTEST = os.path.join(DATA, "fib_backtest.txt")
-KILL = os.path.join(HERE, "KILL_FIB")
+TAG = os.environ.get("FIB_TAG", "fib")      # نسخة ثانية من البوت تستخدم ملفات مستقلة (مثل fib05)
+STATE = os.path.join(DATA, f"{TAG}_state.json")
+TRADES = os.path.join(DATA, f"{TAG}_trades.csv")
+BACKTEST = os.path.join(DATA, f"{TAG}_backtest.txt")
+KILL = os.path.join(HERE, "KILL_" + TAG.upper())
 TF = "5m"
 RISK_USD = 1.0
 MAX_NOTIONAL = 500.0
@@ -55,7 +56,7 @@ PIVOT = 3
 EMA_LEN = 50
 ZONE_TOP, ZONE_BOT, STOP_LVL, MAX_CONFIRM_LVL = 0.70, 0.78, 0.85, 0.5
 R_TARGET = 2.0
-MIN_STOP = 0.01          # من 26 ديسمبر: أقل ستوب 1% (أفضل نسخة في الاختبار التاريخي؛ 0.15% أكلتها الرسوم)
+MIN_STOP = float(os.environ.get("FIB_MIN_STOP", 0.01))  # من 26 ديسمبر: أقل ستوب 1% (أفضل نسخة في الاختبار التاريخي؛ 0.15% أكلتها الرسوم)
 EXPIRY = 150
 MAX_HOLD = 150
 LIVE_BARS = 1500         # ~5 أيام
@@ -186,7 +187,7 @@ def close_trade(st, sym, p, reason, px, exit_time):
 
 def cycle(args):
     if os.path.exists(KILL):
-        print("ملف KILL_FIB موجود: التوقف.")
+        print(f"ملف KILL_{TAG.upper()} موجود: التوقف.")
         return
     st = load_state()
     start = pd.Timestamp(st["start"])
@@ -284,6 +285,8 @@ VARIANTS = [  # (الفريم، أقل مسافة ستوب، عدد الشموع
     ("1h", 0.0015, 4320), ("1h", 0.01, 4320),
 ]
 PERIOD = {"5m": "30 يوم", "15m": "90 يوم", "1h": "180 يوم"}
+if os.environ.get("FIB_VARIANTS"):           # مثال: 5m:0.003:8640,5m:0.005:8640
+    VARIANTS = [(a, float(b), int(c)) for a, b, c in (v.split(":") for v in os.environ["FIB_VARIANTS"].split(","))]
 
 
 def variants(args):
@@ -328,7 +331,7 @@ def variants(args):
         print(lines[-4:])
     txt = "\n".join(lines)
     os.makedirs(DATA, exist_ok=True)
-    open(os.path.join(DATA, "fib_variants.txt"), "w").write(txt + "\n")
+    open(os.path.join(DATA, f"{TAG}_variants.txt"), "w").write(txt + "\n")
     print(txt)
 
 
