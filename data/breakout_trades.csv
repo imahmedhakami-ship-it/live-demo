@@ -1,0 +1,2 @@
+symbol,breakout_time,entry_bar,entry,stop,target,exit_bar,exit,qty,notional,gross_usd,fees_usd,pnl_usd,reason
+UNI/USDT,2026-12-27 08:00:00,2026-12-27 12:00:00,4.658,4.618017857142857,4.77794642857143,2026-12-27 13:00:00,4.618017857142857,25.011165698972547,116.5,-1.0,0.232,-1.232,stop
