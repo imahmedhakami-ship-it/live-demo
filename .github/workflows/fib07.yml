@@ -1,6 +1,6 @@
-name: fib05-paper
+name: fib07-paper
 
-# نسخة ثانية من بوت الفيبوناتشي: نفس القواعد، أقل ستوب 0.5% بدل 1%. ورقي بالكامل.
+# نسخة ثانية من بوت الفيبوناتشي: نفس القواعد، أقل ستوب 0.7% بدل 1%. ورقي بالكامل.
 on:
   schedule:
     - cron: "6,21,36,51 * * * *"
@@ -19,12 +19,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: fib05-paper
+  group: fib07-paper
   cancel-in-progress: false
 
 env:
-  FIB_TAG: fib05
-  FIB_MIN_STOP: "0.005"
+  FIB_TAG: fib07
+  FIB_MIN_STOP: "0.007"
   FIB_VARIANTS: "5m:0.003:8640,5m:0.005:8640,5m:0.007:8640,5m:0.01:8640"
 
 jobs:
@@ -49,8 +49,8 @@ jobs:
       - name: Save state
         if: always()
         run: |
-          git config user.name "fib05-paper-bot"
-          git config user.email "fib05-paper-bot@users.noreply.github.com"
-          git add data/fib05_* || true
-          git diff --cached --quiet || git commit -m "update fib05 paper state"
+          git config user.name "fib07-paper-bot"
+          git config user.email "fib07-paper-bot@users.noreply.github.com"
+          git add data/fib07_* || true
+          git diff --cached --quiet || git commit -m "update fib07 paper state"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true

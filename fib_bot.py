@@ -43,7 +43,7 @@ import paper_bot as pb         # noqa: E402
 from risk_bot import size_for  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
-TAG = os.environ.get("FIB_TAG", "fib")      # نسخة ثانية من البوت تستخدم ملفات مستقلة (مثل fib05)
+TAG = os.environ.get("FIB_TAG", "fib")      # نسخة ثانية من البوت تستخدم ملفات مستقلة (مثل fib07)
 STATE = os.path.join(DATA, f"{TAG}_state.json")
 TRADES = os.path.join(DATA, f"{TAG}_trades.csv")
 BACKTEST = os.path.join(DATA, f"{TAG}_backtest.txt")
