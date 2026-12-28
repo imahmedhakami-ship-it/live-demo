@@ -1,18 +1,10 @@
 {
- "position": {
-  "symbol": "DOT/USDT",
-  "signal_time": "2026-12-27 21:15:00",
-  "entry_bar": "2026-12-27 22:15:00",
-  "entry": 0.5381,
-  "stop": 0.5230764,
-  "target": 0.5637,
-  "qty": 66.56194254373108
- },
+ "position": null,
  "seen": [
   "INJ/USDT|2026-12-26 10:30:00",
   "OP/USDT|2026-12-27 02:15:00",
   "DOT/USDT|2026-12-27 21:15:00"
  ],
- "total_pnl": -2.32986197815872,
- "trades": 2
+ "total_pnl": -3.400495940724283,
+ "trades": 3
 }
