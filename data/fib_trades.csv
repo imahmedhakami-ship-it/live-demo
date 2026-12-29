@@ -1,0 +1,2 @@
+symbol,bos_time,entry_bar,entry,stop,target,exit_bar,exit,qty,notional,gross_usd,fees_usd,pnl_usd,r_multiple,reason
+FIL/USDT,2026-12-29 14:20:00,2026-12-29 15:25:00,0.443,0.43813,0.45274,2026-12-29 15:45:00,0.43813,205.33880903490822,90.97,-1.0,0.1809,-1.1809,-1.181,stop
