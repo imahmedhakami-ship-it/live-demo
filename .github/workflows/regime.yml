@@ -1,0 +1,35 @@
+name: regime-paper
+
+# بوت ورقي مستقل: الفيصل + سحابة الساعة + فلتر اتجاه السوق (البيتكوين فوق متوسط 50 يوم). خسارة 1 دولار. بلا مفاتيح وبلا أوامر.
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regime-paper
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ccxt
+      - name: Run regime paper bot
+        run: python regime_bot.py --once
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "regime-paper-bot"
+          git config user.email "regime-paper-bot@users.noreply.github.com"
+          git add data/regime_* || true
+          git diff --cached --quiet || git commit -m "update regime paper state"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done || true
